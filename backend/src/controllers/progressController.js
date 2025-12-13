@@ -8,7 +8,7 @@ const logger = require('../utils/logger');
  */
 const getProgress = async (req, res, next) => {
   try {
-    const userId = req.params.userId || req.userId;
+    const userId = req.params.userId || req.userId.toString();
 
     // Verify user can access this progress
     if (userId !== req.userId.toString()) {
@@ -49,7 +49,7 @@ const getProgress = async (req, res, next) => {
  */
 const saveProgress = async (req, res, next) => {
   try {
-    const userId = req.params.userId || req.userId;
+    const userId = req.params.userId || req.userId.toString();
 
     // Verify user can save this progress
     if (userId !== req.userId.toString()) {
@@ -128,7 +128,7 @@ const saveProgress = async (req, res, next) => {
  */
 const deleteProgress = async (req, res, next) => {
   try {
-    const userId = req.params.userId || req.userId;
+    const userId = req.params.userId || req.userId.toString();
 
     // Verify user can delete this progress
     if (userId !== req.userId.toString()) {

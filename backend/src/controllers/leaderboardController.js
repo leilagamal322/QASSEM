@@ -34,7 +34,7 @@ const getLeaderboard = async (req, res, next) => {
  */
 const getUserRank = async (req, res, next) => {
   try {
-    const userId = req.params.userId || req.userId;
+    const userId = req.params.userId || req.userId.toString();
 
     // Verify user can access this rank
     if (userId !== req.userId.toString()) {

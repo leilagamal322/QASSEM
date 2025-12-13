@@ -19,6 +19,9 @@ router.get('/', getProgress);
 // Get specific user progress
 router.get('/:userId', getProgress);
 
+// Add memory fragment (MUST come before /:userId route to avoid route conflict)
+router.post('/fragments/add', addMemoryFragment);
+
 // Save progress
 router.post('/:userId', validateRequest(saveProgressSchema), saveProgress);
 
@@ -27,9 +30,6 @@ router.post('/', validateRequest(saveProgressSchema), saveProgress);
 
 // Delete progress
 router.delete('/:userId', deleteProgress);
-
-// Add memory fragment
-router.post('/fragments/add', addMemoryFragment);
 
 module.exports = router;
 

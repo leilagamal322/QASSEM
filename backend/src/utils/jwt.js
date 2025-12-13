@@ -37,6 +37,10 @@ const verifyAccessToken = (token) => {
       audience: 'qassem-client'
     });
   } catch (error) {
+    // Preserve original JWT error for proper error handling
+    if (error.name === 'JsonWebTokenError' || error.name === 'TokenExpiredError') {
+      throw error;
+    }
     throw new Error('Invalid or expired access token');
   }
 };
@@ -51,6 +55,10 @@ const verifyRefreshToken = (token) => {
       audience: 'qassem-client'
     });
   } catch (error) {
+    // Preserve original JWT error for proper error handling
+    if (error.name === 'JsonWebTokenError' || error.name === 'TokenExpiredError') {
+      throw error;
+    }
     throw new Error('Invalid or expired refresh token');
   }
 };
