@@ -25,8 +25,21 @@ const validateRequest = (schema) => {
       });
     }
 
-    // Replace request data with validated and sanitized data
-    req.body = value;
+    const paramKeys = new Set(Object.keys(req.params || {}));
+    const queryKeys = new Set(Object.keys(req.query || {}));
+
+    const newBody = {};
+    for (const [key, val] of Object.entries(value)) {
+      if (paramKeys.has(key)) {
+        req.params[key] = val;
+      } else if (queryKeys.has(key)) {
+        req.query[key] = val;
+      } else {
+        newBody[key] = val;
+      }
+    }
+    req.body = newBody;
+
     next();
   };
 };

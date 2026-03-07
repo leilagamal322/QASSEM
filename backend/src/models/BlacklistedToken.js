@@ -1,0 +1,29 @@
+const mongoose = require('mongoose');
+
+const blacklistedTokenSchema = new mongoose.Schema({
+  token: {
+    type: String,
+    required: true,
+    unique: true
+  },
+  userId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+    required: true
+  },
+  expiresAt: {
+    type: Date,
+    required: true
+  }
+}, {
+  timestamps: true
+});
+
+blacklistedTokenSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+
+blacklistedTokenSchema.statics.isBlacklisted = async function (token) {
+  const entry = await this.findOne({ token });
+  return !!entry;
+};
+
+module.exports = mongoose.model('BlacklistedToken', blacklistedTokenSchema);

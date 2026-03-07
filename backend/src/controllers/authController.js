@@ -1,4 +1,5 @@
 const User = require('../models/User');
+const BlacklistedToken = require('../models/BlacklistedToken');
 const { generateAccessToken, generateRefreshToken, verifyRefreshToken } = require('../utils/jwt');
 const logger = require('../utils/logger');
 
@@ -130,6 +131,15 @@ const refreshToken = async (req, res, next) => {
       });
     }
 
+    // Check if token is blacklisted
+    const isBlacklisted = await BlacklistedToken.isBlacklisted(token);
+    if (isBlacklisted) {
+      return res.status(401).json({
+        success: false,
+        error: 'Token has been revoked'
+      });
+    }
+
     // Verify refresh token
     const decoded = verifyRefreshToken(token);
 
@@ -181,10 +191,60 @@ const getProfile = async (req, res, next) => {
   }
 };
 
+/**
+ * Logout user — blacklists the refresh token
+ */
+const logout = async (req, res, next) => {
+  try {
+    const { refreshToken: token } = req.body;
+
+    if (!token) {
+      return res.status(400).json({
+        success: false,
+        error: 'Refresh token is required'
+      });
+    }
+
+    const isBlacklisted = await BlacklistedToken.isBlacklisted(token);
+    if (isBlacklisted) {
+      return res.json({
+        success: true,
+        message: 'Already logged out'
+      });
+    }
+
+    let decoded;
+    try {
+      decoded = verifyRefreshToken(token);
+    } catch {
+      return res.json({
+        success: true,
+        message: 'Logged out successfully'
+      });
+    }
+
+    await BlacklistedToken.create({
+      token,
+      userId: decoded.userId,
+      expiresAt: new Date(decoded.exp * 1000)
+    });
+
+    logger.info(`User logged out: ${decoded.userId}`);
+
+    res.json({
+      success: true,
+      message: 'Logged out successfully'
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   register,
   login,
   refreshToken,
-  getProfile
+  getProfile,
+  logout
 };
 
