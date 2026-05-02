@@ -33,6 +33,14 @@ const authenticate = async (req, res, next) => {
       });
     }
 
+    if (!user.emailVerified && !user.googleId) {
+      return res.status(403).json({
+        success: false,
+        code: 'EMAIL_NOT_VERIFIED',
+        error: 'Please verify your email to access this resource'
+      });
+    }
+
     // Attach user to request
     req.user = user;
     req.userId = user._id;
@@ -60,7 +68,7 @@ const optionalAuth = async (req, res, next) => {
       const decoded = verifyAccessToken(token);
       const user = await User.findById(decoded.userId).select('-password');
 
-      if (user && user.isActive) {
+      if (user && user.isActive && (user.emailVerified || user.googleId)) {
         req.user = user;
         req.userId = user._id;
       }

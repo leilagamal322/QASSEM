@@ -5,10 +5,17 @@ const helmet = require('helmet');
 const compression = require('compression');
 const morgan = require('morgan');
 const rateLimit = require('express-rate-limit');
+const path = require('path');
+const YAML = require('yamljs');
+const swaggerUi = require('swagger-ui-express');
 
 const logger = require('./utils/logger');
 const errorHandler = require('./middleware/errorHandler');
 const notFoundHandler = require('./middleware/notFoundHandler');
+const requestContext = require('./middleware/requestContext');
+const metricsMiddleware = require('./middleware/metricsMiddleware');
+const { metricsContentType, getMetrics } = require('./utils/metrics');
+const { getDbHealth } = require('./utils/db');
 
 // Import routes
 const authRoutes = require('./routes/authRoutes');
@@ -32,10 +39,15 @@ app.use(cors(corsOptions));
 // Body parsing middleware
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+app.use(requestContext);
+app.use(metricsMiddleware);
 
 // Logging middleware
 if (process.env.NODE_ENV !== 'test') {
-  app.use(morgan('combined', { stream: { write: (message) => logger.info(message.trim()) } }));
+  morgan.token('request-id', (req) => req.requestId);
+  app.use(morgan(':method :url :status :response-time ms req_id=:request-id', {
+    stream: { write: (message) => logger.info(message.trim()) }
+  }));
 }
 
 // Rate limiting
@@ -53,8 +65,38 @@ app.get('/health', (req, res) => {
   res.status(200).json({
     status: 'ok',
     timestamp: new Date().toISOString(),
-    uptime: process.uptime()
+    uptime: process.uptime(),
+    requestId: req.requestId
   });
+});
+
+app.get('/ready', (req, res) => {
+  const db = getDbHealth();
+  const status = db.state === 'connected' ? 'ready' : 'not_ready';
+  const statusCode = status === 'ready' ? 200 : 503;
+  res.status(statusCode).json({
+    status,
+    db,
+    timestamp: new Date().toISOString(),
+    requestId: req.requestId
+  });
+});
+
+app.get('/metrics', async (_req, res, next) => {
+  try {
+    const metrics = await getMetrics();
+    res.set('Content-Type', metricsContentType);
+    res.status(200).send(metrics);
+  } catch (error) {
+    next(error);
+  }
+});
+
+const openapiPath = path.join(__dirname, '../openapi.yaml');
+const openapiSpec = YAML.load(openapiPath);
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(openapiSpec));
+app.get('/openapi.json', (_req, res) => {
+  res.status(200).json(openapiSpec);
 });
 
 // API routes

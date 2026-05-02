@@ -1,0 +1,19 @@
+config:
+  target: "http://localhost:3000"
+  phases:
+    - duration: 30
+      arrivalRate: 5
+      name: smoke
+  defaults:
+    headers:
+      Content-Type: "application/json"
+
+scenarios:
+  - name: Health and public leaderboard
+    flow:
+      - get:
+          url: "/health"
+      - get:
+          url: "/ready"
+      - get:
+          url: "/api/v1/leaderboard?limit=10&offset=0"

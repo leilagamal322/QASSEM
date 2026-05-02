@@ -2,6 +2,7 @@ const Progress = require('../models/Progress');
 const Leaderboard = require('../models/Leaderboard');
 const User = require('../models/User');
 const logger = require('../utils/logger');
+const { withRetry, withTimeout } = require('../utils/db');
 
 /**
  * Get user progress
@@ -18,11 +19,11 @@ const getProgress = async (req, res, next) => {
       });
     }
 
-    let progress = await Progress.findOne({ userId });
+    let progress = await withTimeout(withRetry(() => Progress.findOne({ userId })));
 
     // Create progress if it doesn't exist
     if (!progress) {
-      progress = await Progress.create({ userId });
+      progress = await withTimeout(withRetry(() => Progress.create({ userId })));
     }
 
     res.json({
@@ -62,10 +63,10 @@ const saveProgress = async (req, res, next) => {
     const { level, score, playTime, memoryFragments, gameState, version } = req.body;
 
     // Find or create progress
-    let progress = await Progress.findOne({ userId });
+    let progress = await withTimeout(withRetry(() => Progress.findOne({ userId })));
 
     if (!progress) {
-      progress = await Progress.create({ userId });
+      progress = await withTimeout(withRetry(() => Progress.create({ userId })));
     }
 
     // Update progress fields
@@ -91,16 +92,16 @@ const saveProgress = async (req, res, next) => {
     }
 
     progress.lastSaved = new Date();
-    await progress.save();
+    await withTimeout(withRetry(() => progress.save()));
 
     // Update leaderboard
-    const user = await User.findById(userId);
-    await Leaderboard.updateEntry(userId, {
+    const user = await withTimeout(withRetry(() => User.findById(userId)));
+    await withTimeout(withRetry(() => Leaderboard.updateEntry(userId, {
       username: user.username,
       score: progress.score,
       level: progress.level,
       memoryFragments: progress.memoryFragments
-    });
+    })));
 
     logger.info(`Progress saved for user: ${userId}`);
 
@@ -138,8 +139,8 @@ const deleteProgress = async (req, res, next) => {
       });
     }
 
-    await Progress.findOneAndDelete({ userId });
-    await Leaderboard.findOneAndDelete({ userId });
+    await withTimeout(withRetry(() => Progress.findOneAndDelete({ userId })));
+    await withTimeout(withRetry(() => Leaderboard.findOneAndDelete({ userId })));
 
     logger.info(`Progress deleted for user: ${userId}`);
 
@@ -160,10 +161,10 @@ const addMemoryFragment = async (req, res, next) => {
     const userId = req.userId;
     const { fragmentId, location } = req.body;
 
-    let progress = await Progress.findOne({ userId });
+    let progress = await withTimeout(withRetry(() => Progress.findOne({ userId })));
 
     if (!progress) {
-      progress = await Progress.create({ userId });
+      progress = await withTimeout(withRetry(() => Progress.create({ userId })));
     }
 
     const added = progress.addMemoryFragment(fragmentId, location);
@@ -175,7 +176,7 @@ const addMemoryFragment = async (req, res, next) => {
       });
     }
 
-    await progress.save();
+    await withTimeout(withRetry(() => progress.save()));
 
     res.json({
       success: true,

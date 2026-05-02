@@ -2,8 +2,8 @@ require('../setup');
 const request = require('supertest');
 const app = require('../../src/app');
 const Progress = require('../../src/models/Progress');
+const { registerVerifyAndLogin, AUTH_API } = require('../helpers/authFlow');
 
-const AUTH_API = '/api/v1/auth';
 const API = '/api/v1/progress';
 
 describe('Progress API Integration Tests', () => {
@@ -12,15 +12,13 @@ describe('Progress API Integration Tests', () => {
   let userId;
 
   const registerAndLogin = async () => {
-    const res = await request(app)
-      .post(`${AUTH_API}/register`)
-      .send({
-        username: 'progressplayer',
-        email: 'prog@qassem.com',
-        password: 'SecurePass123'
-      });
-    accessToken = res.body.data.tokens.accessToken;
-    userId = res.body.data.user.id;
+    const data = await registerVerifyAndLogin(app, {
+      username: 'progressplayer',
+      email: 'prog@qassem.com',
+      password: 'SecurePass123'
+    });
+    accessToken = data.tokens.accessToken;
+    userId = data.user.id;
   };
 
   beforeEach(async () => {
@@ -213,10 +211,12 @@ describe('Progress API Integration Tests', () => {
     });
 
     it('should reject deleting another users progress', async () => {
-      const otherUser = await request(app)
-        .post(`${AUTH_API}/register`)
-        .send({ username: 'other', email: 'other@test.com', password: 'password123' });
-      const otherUserId = otherUser.body.data.user.id;
+      const otherData = await registerVerifyAndLogin(app, {
+        username: 'other',
+        email: 'other@test.com',
+        password: 'password123'
+      });
+      const otherUserId = otherData.user.id;
 
       const res = await request(app)
         .delete(`${API}/${otherUserId}`)

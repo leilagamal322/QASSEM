@@ -32,10 +32,21 @@ describe('User Model', () => {
       expect(err.errors.email).toBeDefined();
     });
 
-    it('should require password', async () => {
-      const user = new User({ username: 'abc', email: 'a@b.com' });
-      const err = user.validateSync();
-      expect(err.errors.password).toBeDefined();
+    it('should require password when not using Google sign-in', async () => {
+      await expect(
+        User.create({ username: 'abc', email: 'a@b.com' })
+      ).rejects.toThrow(/password/i);
+    });
+
+    it('should allow Google-only user without password', async () => {
+      const user = await User.create({
+        username: 'guser',
+        email: 'guser@example.com',
+        googleId: 'sub-123',
+        emailVerified: true
+      });
+      expect(user.googleId).toBe('sub-123');
+      expect(user.password).toBeUndefined();
     });
 
     it('should reject username shorter than 3 characters', async () => {

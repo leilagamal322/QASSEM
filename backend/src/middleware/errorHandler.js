@@ -12,7 +12,8 @@ const errorHandler = (err, req, res, _next) => {
     message: err.message,
     stack: err.stack,
     path: req.path,
-    method: req.method
+    method: req.method,
+    requestId: req.requestId
   });
 
   // Mongoose bad ObjectId
@@ -54,6 +55,7 @@ const errorHandler = (err, req, res, _next) => {
   res.status(error.statusCode || 500).json({
     success: false,
     error: error.message || 'Server Error',
+    requestId: req.requestId,
     ...(process.env.NODE_ENV === 'development' && { stack: err.stack })
   });
 };

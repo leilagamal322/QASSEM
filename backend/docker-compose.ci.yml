@@ -1,0 +1,9 @@
+# CI / automation overrides: deterministic JWT + relaxed rate limiting for artillery.
+# Usage: docker compose -f docker-compose.yml -f docker-compose.ci.yml up -d --build
+
+services:
+  backend:
+    environment:
+      JWT_SECRET: ci_ci_ci_ci_ci_ci_ci_ci_ci_ci_ci_ci_ci_jwt_must_be_long_enough
+      JWT_REFRESH_SECRET: ci_refresh_ci_refresh_ci_refresh_ci_refresh_ci_refresh
+      RATE_LIMIT_MAX_REQUESTS: 100000

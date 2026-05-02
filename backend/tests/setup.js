@@ -5,6 +5,21 @@ process.env.JWT_REFRESH_EXPIRE = '7d';
 process.env.BCRYPT_ROUNDS = '4';
 process.env.NODE_ENV = 'test';
 process.env.RATE_LIMIT_MAX_REQUESTS = '10000';
+process.env.EMAIL_TRANSPORT = 'skip';
+process.env.GOOGLE_CLIENT_ID = 'test-google-client-id.apps.googleusercontent.com';
+process.env.EMAIL_RESEND_COOLDOWN_MS = '0';
+
+jest.mock('google-auth-library', () => ({
+  OAuth2Client: jest.fn().mockImplementation(() => ({
+    verifyIdToken: jest.fn().mockResolvedValue({
+      getPayload: () => ({
+        sub: 'google-test-sub-123',
+        email: 'googleauth@test.com',
+        email_verified: true
+      })
+    })
+  }))
+}));
 
 const mongoose = require('mongoose');
 const { MongoMemoryServer } = require('mongodb-memory-server');

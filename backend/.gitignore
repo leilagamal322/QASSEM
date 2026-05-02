@@ -16,6 +16,10 @@ npm-debug.log*
 coverage/
 .nyc_output/
 
+# Load test artefacts (generated)
+load/reports/*
+!load/reports/.gitkeep
+
 # IDE
 .vscode/
 .idea/

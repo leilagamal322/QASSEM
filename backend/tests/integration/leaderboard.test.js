@@ -1,19 +1,21 @@
 require('../setup');
 const request = require('supertest');
 const app = require('../../src/app');
+const { registerVerifyAndLogin, AUTH_API } = require('../helpers/authFlow');
 
-const AUTH_API = '/api/v1/auth';
 const PROGRESS_API = '/api/v1/progress';
 const API = '/api/v1/leaderboard';
 
 describe('Leaderboard API Integration Tests', () => {
 
   const createPlayerWithScore = async (username, email, score, level) => {
-    const reg = await request(app)
-      .post(`${AUTH_API}/register`)
-      .send({ username, email, password: 'SecurePass123' });
-    const token = reg.body.data.tokens.accessToken;
-    const id = reg.body.data.user.id;
+    const data = await registerVerifyAndLogin(app, {
+      username,
+      email,
+      password: 'SecurePass123'
+    });
+    const token = data.tokens.accessToken;
+    const id = data.user.id;
 
     await request(app)
       .post(PROGRESS_API)
@@ -108,10 +110,12 @@ describe('Leaderboard API Integration Tests', () => {
     });
 
     it('should return 404 if user has no leaderboard entry', async () => {
-      const reg = await request(app)
-        .post(`${AUTH_API}/register`)
-        .send({ username: 'newbie', email: 'new@test.com', password: 'password123' });
-      const token = reg.body.data.tokens.accessToken;
+      const data = await registerVerifyAndLogin(app, {
+        username: 'newbie',
+        email: 'new@test.com',
+        password: 'password123'
+      });
+      const token = data.tokens.accessToken;
 
       const res = await request(app)
         .get(`${API}/user`)

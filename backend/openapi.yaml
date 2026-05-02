@@ -1,0 +1,405 @@
+openapi: 3.0.3
+info:
+  title: Qassem Backend API
+  version: 1.0.0
+  description: API for auth, game progress, and leaderboard.
+servers:
+  - url: http://localhost:3000
+paths:
+  /health:
+    get:
+      tags: [System]
+      summary: Liveness check
+      responses:
+        '200':
+          description: Healthy
+  /ready:
+    get:
+      tags: [System]
+      summary: Readiness check
+      responses:
+        '200':
+          description: Ready
+        '503':
+          description: Not ready
+  /metrics:
+    get:
+      tags: [System]
+      summary: Prometheus metrics
+      responses:
+        '200':
+          description: Metrics payload
+  /api/v1/auth/register:
+    post:
+      tags: [Auth]
+      summary: Register user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: Created; check email to verify. JWTs are returned only if BYPASS_EMAIL_VERIFICATION is enabled, or after email verification and login.
+        '400':
+          description: Invalid input
+        '503':
+          description: Email delivery failed
+  /api/v1/auth/verify-email:
+    get:
+      tags: [Auth]
+      summary: Verify email (link from message; optional redirect)
+      parameters:
+        - in: query
+          name: token
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Verified
+        '302':
+          description: Redirect to success or fail URL when configured
+        '400':
+          description: Invalid or expired token
+    post:
+      tags: [Auth]
+      summary: Verify email (API body)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyEmailRequest'
+      responses:
+        '200':
+          description: Verified
+        '400':
+          description: Invalid or expired token
+  /api/v1/auth/resend-verification:
+    post:
+      tags: [Auth]
+      summary: Resend verification email
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResendVerificationRequest'
+      responses:
+        '200':
+          description: Generic success (does not reveal if email exists)
+        '400':
+          description: Already verified
+        '429':
+          description: Rate limited
+  /api/v1/auth/google:
+    post:
+      tags: [Auth]
+      summary: Sign in with Google (ID token from client)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GoogleAuthRequest'
+      responses:
+        '200':
+          description: Logged in
+        '201':
+          description: New user created
+        '401':
+          description: Invalid token
+        '403':
+          description: Google did not verify email
+        '409':
+          description: Account conflict
+        '503':
+          description: Google client not configured
+  /api/v1/auth/login:
+    post:
+      tags: [Auth]
+      summary: Login user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Logged in
+        '401':
+          description: Invalid credentials
+        '403':
+          description: Email not verified (code EMAIL_NOT_VERIFIED)
+  /api/v1/auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Refresh access token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refreshToken]
+              properties:
+                refreshToken:
+                  type: string
+      responses:
+        '200':
+          description: New access token
+  /api/v1/auth/logout:
+    post:
+      tags: [Auth]
+      summary: Revoke refresh token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refreshToken]
+              properties:
+                refreshToken:
+                  type: string
+      responses:
+        '200':
+          description: Logged out
+  /api/v1/auth/profile:
+    get:
+      tags: [Auth]
+      summary: Get current profile
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Profile data
+        '401':
+          description: Unauthorized
+  /api/v1/progress:
+    get:
+      tags: [Progress]
+      summary: Get own progress
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Progress payload
+    post:
+      tags: [Progress]
+      summary: Save own progress
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProgressSaveRequest'
+      responses:
+        '200':
+          description: Saved progress
+  /api/v1/progress/{userId}:
+    get:
+      tags: [Progress]
+      summary: Get specific user progress (owner only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Progress payload
+        '403':
+          description: Access denied
+    post:
+      tags: [Progress]
+      summary: Save specific user progress (owner only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProgressSaveRequest'
+      responses:
+        '200':
+          description: Saved progress
+    delete:
+      tags: [Progress]
+      summary: Delete user progress (owner only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Deleted
+  /api/v1/progress/fragments/add:
+    post:
+      tags: [Progress]
+      summary: Add memory fragment
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fragmentId]
+              properties:
+                fragmentId:
+                  type: string
+                location:
+                  type: object
+                  properties:
+                    x: { type: number }
+                    y: { type: number }
+                    z: { type: number }
+      responses:
+        '200':
+          description: Fragment added
+        '400':
+          description: Duplicate fragment
+  /api/v1/leaderboard:
+    get:
+      tags: [Leaderboard]
+      summary: Get leaderboard
+      parameters:
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+        - in: query
+          name: offset
+          schema:
+            type: integer
+            minimum: 0
+      responses:
+        '200':
+          description: Leaderboard payload
+  /api/v1/leaderboard/user:
+    get:
+      tags: [Leaderboard]
+      summary: Get own rank
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Rank payload
+  /api/v1/leaderboard/user/{userId}:
+    get:
+      tags: [Leaderboard]
+      summary: Get user rank (owner only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Rank payload
+        '403':
+          description: Access denied
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    RegisterRequest:
+      type: object
+      required: [username, email, password]
+      properties:
+        username:
+          type: string
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+    VerifyEmailRequest:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
+    ResendVerificationRequest:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
+    GoogleAuthRequest:
+      type: object
+      required: [idToken]
+      properties:
+        idToken:
+          type: string
+          description: Google ID token from mobile/web Sign-In
+    ProgressSaveRequest:
+      type: object
+      properties:
+        level:
+          type: integer
+          minimum: 1
+        score:
+          type: number
+          minimum: 0
+        playTime:
+          type: number
+          minimum: 0
+        memoryFragments:
+          type: array
+          items:
+            type: object
+            required: [fragmentId]
+            properties:
+              fragmentId:
+                type: string
+              location:
+                type: object
+                properties:
+                  x: { type: number }
+                  y: { type: number }
+                  z: { type: number }
+        gameState:
+          type: object
+        version:
+          type: string

@@ -1,0 +1,36 @@
+groups:
+  - name: qassem_backend
+    interval: 15s
+    rules:
+      - alert: QassemBackendTargetDown
+        expr: up{job="qassem-backend"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: Prometheus cannot scrape the backend `/metrics`.
+
+      - alert: QassemHigh5xxRatio
+        expr: |
+          (
+            sum(rate(qassem_backend_http_requests_total{status_code=~"5.."}[5m]))
+            /
+            sum(rate(qassem_backend_http_requests_total[5m]))
+          ) > 0.01
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: More than 1% HTTP 5xx responses over the last 5 minutes.
+
+      - alert: QassemHighP95Latency
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum(rate(qassem_backend_http_request_duration_ms_bucket[5m])) by (le)
+          ) > 2000
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: p95 request duration exceeds 2000ms (histogram from prom-client scrape).

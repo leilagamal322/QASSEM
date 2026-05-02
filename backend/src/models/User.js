@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
+const { isValidEmail } = require('../utils/email');
 
 const userSchema = new mongoose.Schema({
   username: {
@@ -17,13 +18,35 @@ const userSchema = new mongoose.Schema({
     unique: true,
     trim: true,
     lowercase: true,
-    match: [/^\S+@\S+\.\S+$/, 'Please provide a valid email']
+    validate: {
+      validator: (v) => isValidEmail(v),
+      message: 'Please provide a valid email'
+    }
   },
   password: {
     type: String,
-    required: [true, 'Password is required'],
     minlength: [8, 'Password must be at least 8 characters'],
-    select: false // Don't return password by default
+    select: false
+  },
+  googleId: {
+    type: String,
+    unique: true,
+    sparse: true,
+    trim: true
+  },
+  emailVerified: {
+    type: Boolean,
+    default: false
+  },
+  emailVerificationTokenHash: {
+    type: String,
+    select: false
+  },
+  emailVerificationExpires: {
+    type: Date
+  },
+  emailVerificationSentAt: {
+    type: Date
   },
   createdAt: {
     type: Date,
@@ -42,24 +65,29 @@ const userSchema = new mongoose.Schema({
   toObject: { virtuals: true }
 });
 
-// Note: Indexes are automatically created by 'unique: true' on email and username fields
-// No need for manual index creation
+userSchema.pre('validate', function(next) {
+  if (!this.googleId) {
+    if (!this.password || this.password.length < 8) {
+      this.invalidate('password', 'Password is required and must be at least 8 characters');
+    }
+  }
+  next();
+});
 
-// Hash password before saving
 userSchema.pre('save', async function(next) {
   if (!this.isModified('password')) return next();
+  if (!this.password) return next();
 
   const rounds = parseInt(process.env.BCRYPT_ROUNDS) || 12;
   this.password = await bcrypt.hash(this.password, rounds);
   next();
 });
 
-// Method to compare password
 userSchema.methods.comparePassword = async function(candidatePassword) {
-  return await bcrypt.compare(candidatePassword, this.password);
+  if (!this.password) return false;
+  return bcrypt.compare(candidatePassword, this.password);
 };
 
-// Method to remove sensitive data
 userSchema.methods.toJSON = function() {
   const obj = this.toObject();
   delete obj.password;
@@ -67,4 +95,3 @@ userSchema.methods.toJSON = function() {
 };
 
 module.exports = mongoose.model('User', userSchema);
-

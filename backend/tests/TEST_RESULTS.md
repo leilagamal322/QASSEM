@@ -6,12 +6,12 @@
 ## Final Results
 
 ```
-Test Suites:  10 passed, 10 total
-Tests:        132 passed, 132 total
+Test Suites:  11 passed, 11 total
+Tests:        136 passed, 136 total
 Time:         ~25 seconds
 ```
 
-**All 132 tests passed successfully.**
+**All 136 tests passed successfully.**
 
 ---
 
@@ -271,7 +271,8 @@ Time:         ~25 seconds
 | Auth API (Integration) | `tests/integration/auth.test.js` | 24 | 24 | 0 |
 | Progress API (Integration) | `tests/integration/progress.test.js` | 13 | 13 | 0 |
 | Leaderboard API (Integration) | `tests/integration/leaderboard.test.js` | 12 | 12 | 0 |
-| **TOTAL** | | **132** | **132** | **0** |
+| System Endpoints (Integration) | `tests/integration/system.test.js` | 4 | 4 | 0 |
+| **TOTAL** | | **136** | **136** | **0** |
 
 ---
 

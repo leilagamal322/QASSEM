@@ -1,4 +1,5 @@
 const Joi = require('joi');
+const { emailFieldSchema } = require('../utils/email');
 
 const registerSchema = Joi.object({
   username: Joi.string()
@@ -9,11 +10,7 @@ const registerSchema = Joi.object({
     .messages({
       'string.pattern.base': 'Username can only contain letters, numbers, and underscores'
     }),
-  email: Joi.string()
-    .email()
-    .required()
-    .lowercase()
-    .trim(),
+  email: emailFieldSchema.required(),
   password: Joi.string()
     .min(8)
     .required()
@@ -23,11 +20,7 @@ const registerSchema = Joi.object({
 });
 
 const loginSchema = Joi.object({
-  email: Joi.string()
-    .email()
-    .required()
-    .lowercase()
-    .trim(),
+  email: emailFieldSchema.required(),
   password: Joi.string()
     .required()
 });
@@ -42,10 +35,25 @@ const logoutSchema = Joi.object({
     .required()
 });
 
+const verifyEmailSchema = Joi.object({
+  token: Joi.string().required()
+});
+
+const resendVerificationSchema = Joi.object({
+  email: emailFieldSchema.required()
+});
+
+const googleAuthSchema = Joi.object({
+  idToken: Joi.string().required()
+});
+
 module.exports = {
   registerSchema,
   loginSchema,
   refreshTokenSchema,
-  logoutSchema
+  logoutSchema,
+  verifyEmailSchema,
+  resendVerificationSchema,
+  googleAuthSchema
 };
 
